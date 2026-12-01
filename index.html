@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081321">
+<title>Airframe Hunter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081321;color:#f4f7fb;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#102238;border-bottom:1px solid #29415a}
+h1{margin:0;font-size:26px}
+small,.muted{color:#a5b7ca}
+main{max-width:650px;margin:auto;padding:18px}
+.card{background:#14263b;border:1px solid #2c435b;border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 15px}
+input,select,button{font:inherit;border-radius:10px;padding:13px}
+input,select{width:100%;background:#081827;border:1px solid #456078;color:white;margin-bottom:12px}
+button{border:0;background:#39a5ff;color:#061525;font-weight:bold;cursor:pointer}
+.full{width:100%}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#20364c;border-radius:12px;padding:15px;text-align:center}
+.stat strong{display:block;font-size:28px;color:#62c1ff}
+.item{padding:13px 0;border-bottom:1px solid #30455b;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item:last-child{border:0}
+.tag{font-size:12px;color:#91a7bd}
+.seen{color:#5af29c}
+#message{display:none;position:fixed;inset:0;background:#087b48;z-index:5;align-items:center;justify-content:center;text-align:center;padding:25px}
+#message h2{font-size:32px}
+#message button{background:white;color:#075c39}
+</style>
+</head>
+<body>
+<header>
+<h1>✈ AIRFRAME HUNTER</h1>
+<small>Spot it. Log it. Complete the fleet.</small>
+</header>
+<main>
+<section class="card">
+<h2>My Hangar</h2>
+<div class="stats">
+<div class="stat"><strong id="total">0</strong><small>Aircraft logged</small></div>
+<div class="stat"><strong id="types">0</strong><small>Aircraft types</small></div>
+</div>
+</section>
+<section class="card">
+<h2>Capture an aircraft</h2>
+<input id="reg" placeholder="Registration e.g. ZZ177" autocomplete="off">
+<input id="type" placeholder="Aircraft type e.g. C-17 Globemaster III">
+<input id="operator" placeholder="Airline / operator e.g. Royal Air Force">
+<button class="full" onclick="capture()">Capture aircraft</button>
+<p class="muted" style="font-size:12px">Your sightings are saved on this device in this first version.</p>
+</section>
+<section class="card">
+<h2>My aircraft collection</h2>
+<input id="search" placeholder="Search registrations or types" oninput="render()">
+<div id="list"></div>
+</section>
+</main>
+<div id="message">
+<div>
+<div style="font-size:70px">✓</div>
+<h2>Aircraft captured!</h2>
+<h1 id="capturedReg"></h1>
+<p id="capturedType"></p>
+<p>Added to your hangar</p>
+<button onclick="closeMessage()">Continue spotting</button>
+</div>
+</div>
+<script>
+const key="airframe-hunter-sightings";
+let sightings=[];
+try{sightings=JSON.parse(localStorage.getItem(key))||[]}catch(e){}
+function capture(){
+const reg=document.getElementById("reg").value.trim().toUpperCase();
+const type=document.getElementById("type").value.trim();
+const operator=document.getElementById("operator").value.trim();
+if(!reg){alert("Please enter a registration.");return}
+if(sightings.some(a=>a.reg===reg)){
+alert("You have already captured this registration.");
+return;
+}
+sightings.unshift({reg,type,operator,date:new Date().toISOString()});
+try{localStorage.setItem(key,JSON.stringify(sightings))}
+catch(e){alert("Unable to save on this device.");return}
+document.getElementById("capturedReg").textContent=reg;
+document.getElementById("capturedType").textContent=type||"Unknown aircraft type";
+document.getElementById("message").style.display="flex";
+document.getElementById("reg").value="";
+document.getElementById("type").value="";
+document.getElementById("operator").value="";
+render();
+}
+function closeMessage(){document.getElementById("message").style.display="none"}
+function render(){
+document.getElementById("total").textContent=sightings.length;
+document.getElementById("types").textContent=new Set(sightings.map(a=>a.type).filter(Boolean)).size;
+const q=document.getElementById("search").value.toLowerCase();
+const list=document.getElementById("list");
+list.replaceChildren();
+const matches=sightings.filter(a=>
+[a.reg,a.type,a.operator].join(" ").toLowerCase().includes(q));
+if(!matches.length){list.textContent="No aircraft found yet.";return}
+for(const a of matches){
+const item=document.createElement("div");
+item.className="item";
+const details=document.createElement("div");
+const name=document.createElement("strong");
+name.className="seen";
+name.textContent="✓ "+a.reg;
+const info=document.createElement("div");
+info.className="tag";
+info.textContent=[a.type,a.operator].filter(Boolean).join(" · ")||"Aircraft logged";
+details.append(name,info);
+const date=document.createElement("small");
+date.textContent=new Date(a.date).toLocaleDateString("en-GB");
+item.append(details,date);
+list.append(item);
+}
+}
+render();
+</script>
+</body>
+</html>
